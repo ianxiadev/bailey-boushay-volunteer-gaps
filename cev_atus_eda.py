@@ -4,8 +4,9 @@ CSE 163
 Section AE
 
 These are the exploratory data analysis functions used
-for analyzing CEV and ATUS data. The functions load the 
-data, clean it, and create visualizations to explore the data.
+for analyzing CEV and ATUS data. The functions load the
+data (including the CEV microdata used by cev_atus_analysis.py),
+clean it, and create visualizations to explore the data.
 """
 
 
@@ -88,10 +89,48 @@ def clean_volunteering(activities: pd.DataFrame,
     return volunteering
 
 
-def plot_state_trend(df: pd.DataFrame, state: str) -> None:
+def clean_diary_days(activities: pd.DataFrame,
+                     respondents: pd.DataFrame) -> pd.DataFrame:
+    """
+    Takes the ATUS activity and respondent files and returns one row per
+    respondent with their weight, employment group (Employed or Not
+    employed), whether their diary day was a weekend (TUDIARYDAY 1 is
+    Sunday and 7 is Saturday), and whether they volunteered that day.
+    """
+    people = respondents.loc[:, ['TUCASEID', 'TUFINLWGT', 'TELFS',
+                                 'TUDIARYDAY']]
+    is_volunteering = activities['TUTIER1CODE'] == 15
+    volunteers = activities.loc[is_volunteering, 'TUCASEID']
+    people['volunteered'] = people['TUCASEID'].isin(volunteers)
+    people['weekend'] = people['TUDIARYDAY'].isin([1, 7])
+    people['group'] = 'Not employed'
+    people.loc[people['TELFS'] <= 2, 'group'] = 'Employed'
+    return people
+
+
+def load_cev_micro(path: str, state: str) -> pd.DataFrame:
+    """
+    Reads the CEV microdata file at the given path and returns the rows
+    for the given state that answered the volunteering question Yes or
+    No, with a volunteered column (True or False) and a group column
+    ('Employed' if pemlr starts with EMPLOYED, otherwise 'Not employed').
+    """
+    # only read the four columns needed, since each file is over 300 MB
+    df = pd.read_csv(path, usecols=['state', 'volunteer', 'pemlr',
+                                    'supwgt'])
+    answered = df[(df['state'] == state) &
+                  df['volunteer'].isin(['Yes', 'No'])]
+    answered['volunteered'] = answered['volunteer'] == 'Yes'
+    is_employed = answered['pemlr'].astype(str).str.startswith('EMPLOYED')
+    answered['group'] = 'Not employed'
+    answered.loc[is_employed, 'group'] = 'Employed'
+    return answered
+
+
+def plot_state_trend(df: pd.DataFrame, state: str, path: str) -> None:
     """
     Saves a bar graph of the given state's formal volunteering rate in
-    each survey year to plots/cev_state_trend.png.
+    each survey year to the given path.
     """
     one_state = df[df['State'] == state]
     rates = one_state.loc[:, ['2017', '2019', '2021', '2023']]
@@ -99,15 +138,14 @@ def plot_state_trend(df: pd.DataFrame, state: str) -> None:
     plt.title('Formal Volunteering Rate in ' + state)
     plt.xlabel('Survey year')
     plt.ylabel('Formal volunteering rate (%)')
-    plt.savefig('plots/cev_state_trend.png', bbox_inches='tight')
+    plt.savefig(path, bbox_inches='tight')
     plt.close()
 
 
-def plot_state_change(df: pd.DataFrame, state: str) -> None:
+def plot_state_change(df: pd.DataFrame, state: str, path: str) -> None:
     """
     Saves a bar graph of how much the given state's formal volunteering
-    rate changed between each pair of survey years to
-    plots/cev_state_change.png.
+    rate changed between each pair of survey years to the given path.
     """
     one_state = df[df['State'] == state]
     one_state['2017 to 2019'] = one_state['2019'] - one_state['2017']
@@ -120,15 +158,16 @@ def plot_state_change(df: pd.DataFrame, state: str) -> None:
     plt.title('Change in Formal Volunteering Rate in ' + state)
     plt.xlabel('Survey period')
     plt.ylabel('Change in percentage points')
-    plt.savefig('plots/cev_state_change.png', bbox_inches='tight')
+    plt.savefig(path, bbox_inches='tight')
     plt.close()
 
 
-def plot_volunteering_by_period(volunteering: pd.DataFrame) -> None:
+def plot_volunteering_by_period(volunteering: pd.DataFrame,
+                                path: str) -> None:
     """
     Saves a bar graph comparing the percentage of employed and not
     employed volunteers whose volunteering started in the morning,
-    noon, or night to plots/atus_volunteering_by_period.png.
+    noon, or night to the given path.
     """
     sns.barplot(data=volunteering, x='period', y='percent', hue='group',
                 estimator='sum', errorbar=None,
@@ -138,16 +177,15 @@ def plot_volunteering_by_period(volunteering: pd.DataFrame) -> None:
     plt.xlabel('Start time')
     plt.ylabel('Volunteers in group (%)')
     plt.legend(title='Group')
-    plt.savefig('plots/atus_volunteering_by_period.png',
-                bbox_inches='tight')
+    plt.savefig(path, bbox_inches='tight')
     plt.close()
 
 
-def plot_volunteering_overall(volunteering: pd.DataFrame) -> None:
+def plot_volunteering_overall(volunteering: pd.DataFrame,
+                              path: str) -> None:
     """
     Saves a histogram of the weighted percentage of all volunteers whose
-    volunteering started in each hour of the day to
-    plots/atus_volunteering_overall.png.
+    volunteering started in each hour of the day to the given path.
     """
     sns.histplot(data=volunteering, x='start_hour', weights='TUFINLWGT',
                  stat='percent', discrete=True)
@@ -158,7 +196,7 @@ def plot_volunteering_overall(volunteering: pd.DataFrame) -> None:
     plt.title('When Volunteering Starts, All Volunteers')
     plt.xlabel('Start time')
     plt.ylabel('Volunteers (%)')
-    plt.savefig('plots/atus_volunteering_overall.png', bbox_inches='tight')
+    plt.savefig(path, bbox_inches='tight')
     plt.close()
 
 
@@ -168,8 +206,8 @@ def main():
     # data is missing
     cev_raw.info()
     cev = clean_cev(cev_raw)
-    plot_state_trend(cev, 'WA')
-    plot_state_change(cev, 'WA')
+    plot_state_trend(cev, 'WA', 'plots/cev_state_trend.png')
+    plot_state_change(cev, 'WA', 'plots/cev_state_change.png')
 
     activities = load_data(ACTIVITY_PATH)
     respondents = load_data(RESPONDENT_PATH)
@@ -177,8 +215,10 @@ def main():
                        'TUACTDUR24']].info()
     respondents.loc[:, ['TUCASEID', 'TUFINLWGT', 'TELFS']].info()
     volunteering = clean_volunteering(activities, respondents)
-    plot_volunteering_by_period(volunteering)
-    plot_volunteering_overall(volunteering)
+    plot_volunteering_by_period(volunteering,
+                                'plots/atus_volunteering_by_period.png')
+    plot_volunteering_overall(volunteering,
+                              'plots/atus_volunteering_overall.png')
 
 
 if __name__ == '__main__':
