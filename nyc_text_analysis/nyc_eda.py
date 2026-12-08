@@ -1,52 +1,18 @@
 """
 Ian Xia
-CSE163 AD
+CSE163 AF
 
-This file contains functions that analyze the data in
-nyc_volunteer_opportunities.csv, exploring the size of the data,
-checking for missing values, and creating summaries and
-visualizations of the variables of interest.
+Exploratory data analysis of the NYC Service Volunteer Opportunities
+dataset: prints its size, missing data, and summaries of the
+variables of interest, and saves the EDA plots to plots/.
 """
 
-import pandas as pd
 import matplotlib.pyplot as plt
+import pandas as pd
 import seaborn as sns
 
-DATA_PATH = 'data/nyc_volunteer_opportunities.csv'
-COLUMNS = ["title", "summary", "category_desc"]
-
-
-def load_data(path: str) -> pd.DataFrame:
-    """
-    Loads the CSV file at the given path and returns it as a
-    DataFrame.
-    """
-    df = pd.read_csv(path)
-    return df
-
-
-def count_missing_data(df: pd.DataFrame) -> int:
-    """
-    Takes the full dataset and returns the number of rows that are
-    missing a value in at least one of title, summary, or
-    category_desc.
-    """
-    info = df[COLUMNS]
-    missing_per_row = info.isnull().sum(axis=1)
-    has_missing = missing_per_row > 0
-    return has_missing.sum()
-
-
-def clean_data(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Takes the full dataset and returns a new DataFrame with only the
-    title, summary, and category_desc columns, excluding rows missing
-    any of them. Adds a summary_words column holding the number of
-    words in each summary.
-    """
-    cleaned = df[COLUMNS].dropna().copy()
-    cleaned["summary_words"] = cleaned["summary"].str.split().str.len()
-    return cleaned
+from nyc_data import (DATA_PATH, COLUMNS, load_data,
+                      count_missing_data, clean_data)
 
 
 def plot_category_counts(df: pd.DataFrame) -> None:
@@ -96,9 +62,12 @@ def main():
     plot_category_counts(cleaned)
     plot_summary_length(cleaned)
 
-    # Result validity: count repeated postings (independence assumption)
-    duplicates = cleaned.duplicated(subset=["title", "summary"]).sum()
-    print(f"Dataset has {duplicates} duplicate title and summary pairs")
+    # Result validity: count repeated postings (independence assumption),
+    # which clean_data removes
+    complete = df[COLUMNS].dropna()
+    duplicates = complete.duplicated(subset=["title", "summary"]).sum()
+    print(f"Dataset had {duplicates} duplicate title and summary pairs, "
+          "removed by clean_data")
 
 
 if __name__ == "__main__":
