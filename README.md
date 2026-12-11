@@ -16,6 +16,8 @@ All scripts are run from the repository root. Data files are read from
 from Hugging Face, so it needs an internet connection; later runs use
 the cached copy.
 
+## RQ1 and RQ2 (Dante): `volunteer_trends/`
+
 ### Data downloads
 
 `data/cev_state_level_summary.csv` (the CEV state-level summary) is
@@ -65,24 +67,15 @@ the repository and are gitignored, so download them and save them in
 Run every command from the repository root (the folder that contains
 `data/`), after the setup and data downloads above:
 
-
+```bash
 python volunteer_trends/cev_atus_eda.py
 python volunteer_trends/cev_atus_analysis.py
 python volunteer_trends/test_cev_atus_eda.py
 python volunteer_trends/test_cev_atus_analysis.py
 flake8 volunteer_trends/
+```
 
 ## RQ3 and RQ4 (Ian): `nyc_text_analysis/`
-
-Uses `data/nyc_volunteer_opportunities.csv` (NYC Service Volunteer
-Opportunities). Questions:
-
-- **RQ3:** How accurately can a sentence transformer (all-MiniLM-L6-v2)
-  assign each opportunity description to its category, compared with a
-  keyword-matching baseline?
-- **RQ4:** What share of descriptions fall below a similarity confidence
-  threshold for every category, and what new categories emerge when
-  those unmapped descriptions are clustered?
 
 ### Files
 
