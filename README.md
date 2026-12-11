@@ -16,19 +16,6 @@ All scripts are run from the repository root. Data files are read from
 from Hugging Face, so it needs an internet connection; later runs use
 the cached copy.
 
-## RQ1 and RQ2 (Dante): `volunteer_trends/`
-
-Questions:
-
-- **RQ1:** Which groups (employed and not employed) had the largest drop
-  in Washington's formal volunteering rate from 2019 to 2021, and which
-  returned to their 2019 rate by 2023? (two-proportion z-tests on
-  survey-weighted rates)
-- **RQ2:** What times of day and days of the week do people volunteer?
-  Does start time (5am-1pm, 2pm-6pm, 7pm-12am) depend on whether they
-  are employed (chi-square test of independence), and does each group
-  volunteer more on weekdays or weekends (two-proportion z-tests)?
-
 ### Data downloads
 
 `data/cev_state_level_summary.csv` (the CEV state-level summary) is
@@ -78,7 +65,7 @@ the repository and are gitignored, so download them and save them in
 Run every command from the repository root (the folder that contains
 `data/`), after the setup and data downloads above:
 
-```bash
+
 python volunteer_trends/cev_atus_eda.py
 python volunteer_trends/cev_atus_analysis.py
 python volunteer_trends/test_cev_atus_eda.py
